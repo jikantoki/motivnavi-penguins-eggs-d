@@ -39,5 +39,7 @@ snap/
 motivnavi/fcitx5-osk-ja/build/
 motivnavi/fcitx5-osk-ja/build-deb/
 motivnavi/mediablue/src-tauri/target/
+motivnavi/castify/src-tauri/target/
 opt/motivnavi/fcitx5-osk-ja/build-deb/
 opt/motivnavi/mediablue/src-tauri/target/
+opt/motivnavi/castify/src-tauri/target/
