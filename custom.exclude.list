@@ -27,23 +27,32 @@ var/lib/snapd/
 var/snap/
 snap/
 
-# Force Include
-!motivnavi
-!motivnavi/**
-
 # ==========================================
-# MOTIVNAVI: ビルドの途中生成物（約2.4GB）
-# アプリを build/ や target/ から直接起動していないことを
-# 確認してから、行頭の '#' を外して有効にしてください。
+# MOTIVNAVI: ビルドの途中生成物
 # ==========================================
 motivnavi/fcitx5-osk-ja/build/
 motivnavi/fcitx5-osk-ja/build-deb/
 motivnavi/mediablue/src-tauri/target/
+motivnavi/mediablue/dist/
 motivnavi/castify/src-tauri/target/
 motivnavi/castify/node_modules/
 motivnavi/castify/vendor/
+motivnavi/castify/.output/
+motivnavi/castify/.nuxt/
+motivnavi/castify/dist/
+
 opt/motivnavi/fcitx5-osk-ja/build-deb/
 opt/motivnavi/mediablue/src-tauri/target/
+opt/motivnavi/mediablue/dist/
 opt/motivnavi/castify/src-tauri/target/
 opt/motivnavi/castify/node_modules/
 opt/motivnavi/castify/vendor/
+opt/motivnavi/castify/.output/
+opt/motivnavi/castify/.nuxt/
+opt/motivnavi/castify/dist/
+
+root/.local/share/castify-node/
+root/.cargo/
+root/.rustup/
+root/.cache/
+root/.npm/
