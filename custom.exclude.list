@@ -40,6 +40,8 @@ motivnavi/castify/vendor/
 motivnavi/castify/.output/
 motivnavi/castify/.nuxt/
 motivnavi/castify/dist/
+motivnavi/fcitx5-osk-ja/build/
+motivnavi/fcitx5-osk-ja/build-deb/
 
 opt/motivnavi/fcitx5-osk-ja/build-deb/
 opt/motivnavi/mediablue/src-tauri/target/
@@ -50,8 +52,11 @@ opt/motivnavi/castify/vendor/
 opt/motivnavi/castify/.output/
 opt/motivnavi/castify/.nuxt/
 opt/motivnavi/castify/dist/
+opt/motivnavi/fcitx5-osk-ja/build/
+opt/motivnavi/fcitx5-osk-ja/build-deb/
 
 root/.local/share/castify-node/
+root/.local/share/fcitx5-osk-ja/
 root/.cargo/
 root/.rustup/
 root/.cache/
