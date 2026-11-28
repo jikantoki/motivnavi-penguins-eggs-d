@@ -422,6 +422,51 @@ install:
             systemctl disable systemd-networkd-wait-online.service 2>/dev/null || true
         fi
 
+  - name: "install-swapfile"
+    description: "Resize the swap file created by Calamares (512MiB) to 6GiB"
+    module: "shell"
+    chroot: true
+    params:
+      command: |
+        # Calamares はスワップファイルを 512MiB 固定で作るため、ここで 6GiB に作り直す
+        SWAP_TARGET_MIB=6144
+        # 作り直した後も最低これだけはディスクの空きを残す（足りなければ 512MiB のまま）
+        SWAP_RESERVE_MIB=4096
+
+        SWAPFILE=$(awk '$1 ~ /^\// && $3 == "swap" {print $1; exit}' /etc/fstab)
+        if [ -n "$SWAPFILE" ] && [ -f "$SWAPFILE" ]; then
+            CUR_MIB=$(( $(stat -c %s "$SWAPFILE") / 1048576 ))
+            SWAP_DIR=$(dirname "$SWAPFILE")
+            AVAIL_MIB=$(( $(stat -f -c '%a * %S' "$SWAP_DIR") / 1048576 ))
+            if [ "$CUR_MIB" -ge "$SWAP_TARGET_MIB" ]; then
+                echo "-> Swap file $SWAPFILE is already ${CUR_MIB}MiB"
+            elif [ $(( AVAIL_MIB + CUR_MIB - SWAP_TARGET_MIB )) -lt "$SWAP_RESERVE_MIB" ]; then
+                echo "-> Not enough free space for a ${SWAP_TARGET_MIB}MiB swap file (free: ${AVAIL_MIB}MiB), keeping ${CUR_MIB}MiB"
+            else
+                echo "-> Resizing swap file $SWAPFILE: ${CUR_MIB}MiB -> ${SWAP_TARGET_MIB}MiB"
+                NEW_SWAP="$SWAPFILE.new"
+                rm -f "$NEW_SWAP"
+                if [ "$(stat -f -c %T "$SWAP_DIR")" = "btrfs" ]; then
+                    btrfs filesystem mkswapfile --size "${SWAP_TARGET_MIB}m" "$NEW_SWAP" >/dev/null
+                else
+                    fallocate -l "${SWAP_TARGET_MIB}MiB" "$NEW_SWAP" 2>/dev/null \
+                        || dd if=/dev/zero of="$NEW_SWAP" bs=1M count="$SWAP_TARGET_MIB" status=none
+                    chmod 600 "$NEW_SWAP"
+                    mkswap "$NEW_SWAP" >/dev/null
+                fi
+                if [ -f "$NEW_SWAP" ] && [ $(( $(stat -c %s "$NEW_SWAP") / 1048576 )) -ge "$SWAP_TARGET_MIB" ]; then
+                    mv -f "$NEW_SWAP" "$SWAPFILE"
+                    chmod 600 "$SWAPFILE"
+                    echo "-> Swap file resized to ${SWAP_TARGET_MIB}MiB"
+                else
+                    rm -f "$NEW_SWAP"
+                    echo "-> Failed to create a ${SWAP_TARGET_MIB}MiB swap file, keeping ${CUR_MIB}MiB"
+                fi
+            fi
+        else
+            echo "-> No swap file in /etc/fstab, skipping swap resize"
+        fi
+
   - name: "install-initramfs"
     description: "update initramfs"
     module: "shell"

@@ -30,7 +30,7 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 ├── custom.yaml                 # eggs の設定上書き（ISO名の接頭辞・圧縮方式・インストーラー）
 ├── custom.exclude.list         # ISOに含めないファイルの一覧
 ├── brain.d/                    # ISO作成・インストール処理の手順定義
-│   ├── base.yaml.tmpl          # 全体の処理計画（polkit の提供元表示を Motivnavi OS に変更済み）
+│   ├── base.yaml.tmpl          # 全体の処理計画（polkit の提供元表示を Motivnavi OS に変更済み、スワップを 6GB に拡張）
 │   ├── index.yaml              # ディストリビューション判定
 │   └── modules/                # ディストリビューション別の処理
 ├── branding.default/
@@ -82,6 +82,7 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 - `componentName: eggs`、アイコン名 `penguins-eggs`、polkit のアクションID など、eggs 本体が参照する内部名は変更しないでください。変更するとインストーラーが起動しなくなります。
 - インストーラーは `pkexec` ではなく `scripts/motivnavi-install.sh`（`sudo -E eggs sysinstall calamares`）で起動します。`pkexec` は画面の環境変数を消すため、Calamares が起動できません。
 - eggs はルート直下の標準ディレクトリ（bin, sbin, lib, lib64, opt, root, srv, usr, var, etc, boot）しかライブ環境に含めません。`/motivnavi` は `scripts/bootstrap-liveroot.sh` に追加して含めています。
+- Calamares はスワップファイルを 512MiB 固定で作るため、`brain.d/base.yaml.tmpl` の `install-swapfile` でインストール時に 6GiB へ作り直しています。作り直した後に空きが 4GiB 未満になる場合は 512MiB のまま残します。サイズは `SWAP_TARGET_MIB` で変更できます。
 - `install-system.desktop.tmpl` の `Version=1.0` はデスクトップエントリ仕様のバージョンで、OSのバージョンではありません。
 - ブートメニュー（GRUB/ISOLINUX）は日本語表示に対応していないため、英語表記です。
 - スライドショーは `Noto Sans CJK JP` フォントを指定しています。未インストールの場合は別の日本語フォントで表示されます。
