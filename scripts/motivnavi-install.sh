@@ -8,7 +8,7 @@
 xhost +si:localuser:root >/dev/null 2>&1
 
 if command -v calamares >/dev/null 2>&1; then
-    exec sudo -E eggs sysinstall calamares
+    exec sudo -E env QT_IM_MODULE=qtvirtualkeyboard eggs sysinstall calamares
 else
     # Calamares が無い場合は CLI インストーラー（krill）
     exec sudo -E eggs sysinstall krill
