@@ -467,6 +467,22 @@ install:
             echo "-> No swap file in /etc/fstab, skipping swap resize"
         fi
 
+  - name: "install-chromium-defaults"
+    description: "Apply Motivnavi Chromium defaults (Japanese UI, Google search, bookmarks)"
+    module: "shell"
+    chroot: true
+    params:
+      command: |
+        # Motivnavi OS: Chromium の新規ユーザー向け初期設定（motivnavi-chromium-settings）を適用する
+        # インストール中はネットが無いこともあるので --no-install（apt を使わない）で実行する。
+        # chromium-l10n（日本語UI）はマスター環境で入れておくこと。
+        CHROMIUM_SETUP=/motivnavi/motivnavi-chromium-settings/chromium-defaults-setup.sh
+        if [ -f "$CHROMIUM_SETUP" ]; then
+            bash "$CHROMIUM_SETUP" --no-install || echo "-> Chromium defaults failed, skipping"
+        else
+            echo "-> $CHROMIUM_SETUP not found, skipping Chromium defaults"
+        fi
+
   - name: "install-initramfs"
     description: "update initramfs"
     module: "shell"
