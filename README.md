@@ -34,7 +34,7 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 ├── custom.yaml                 # eggs の設定上書き（ISO名の接頭辞・圧縮方式・インストーラー）
 ├── custom.exclude.list         # ISOに含めないファイルの一覧
 ├── brain.d/                    # ISO作成・インストール処理の手順定義
-│   ├── base.yaml.tmpl          # 全体の処理計画（polkit の提供元表示を Motivnavi OS に変更済み、スワップを 6GB に拡張、Chromium 初期設定）
+│   ├── base.yaml.tmpl          # 全体の処理計画（polkit の提供元表示を Motivnavi OS に変更済み、スワップを 6GB に拡張、Chromium 初期設定、ライブ環境の KDE Wallet 無効化）
 │   ├── index.yaml              # ディストリビューション判定
 │   └── modules/                # ディストリビューション別の処理
 ├── branding.default/
@@ -90,6 +90,7 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 - インストーラーは `pkexec` ではなく `scripts/motivnavi-install.sh`（`sudo -E eggs sysinstall calamares`）で起動します。`pkexec` は画面の環境変数を消すため、Calamares が起動できません。
 - eggs はルート直下の標準ディレクトリ（bin, sbin, lib, lib64, opt, root, srv, usr, var, etc, boot）しかライブ環境に含めません。`/motivnavi` は `scripts/bootstrap-liveroot.sh` に追加して含めています。
 - Calamares はスワップファイルを 512MiB 固定で作り、インストーラで「スワップなし」を選ぶと作りません。`brain.d/base.yaml.tmpl` の `install-swapfile` で、インストール時にスワップファイルを 6GiB で作成（既にあれば作り直し）しています。作った後に空きが 4GiB 未満になる場合と、スワップパーティションを使う場合は何もしません。サイズは `SWAP_TARGET_MIB` で変更できます。
+- ライブ環境では KDE Wallet を無効にしています（`brain.d/base.yaml.tmpl` の `live-disable-kwallet` で `/etc/xdg/kwalletrc` を作成）。ライブユーザーのウォレットのパスワードは誰も知らないため、Chromium や Wi-Fi の接続時にパスワードを聞くダイアログが出ないようにするためです。`[Wallet][$i]` で固定しているので、ユーザー側の設定では上書きされません。インストール時は `install-cleanup` でこのファイルを消すので、インストール後は通常どおり KDE Wallet が使えます。
 - Chromium の初期設定（日本語UI・検索エンジンGoogle・ブックマーク）は [motivnavi-chromium-settings](https://github.com/jikantoki/motivnavi-chromium-settings) で行います。マスター環境で一度実行しておけば `/etc/chromium` がそのままライブ環境とインストール先に入ります。念のため `brain.d/base.yaml.tmpl` の `install-chromium-defaults` で、インストール時にも `/motivnavi/motivnavi-chromium-settings/chromium-defaults-setup.sh --no-install` を実行しています（無ければ何もしません）。
 - Calamares の地域・タイムゾーンの既定値は eggs 標準では Europe/Rome です。`branding/calamares/modules/locale.conf` で Asia/Tokyo に上書きしています（eggs が `eggs sysinstall calamares` の実行時に `installer.d/modules/` へコピーします）。GeoIP による自動判定は使いません。
 - `install-system.desktop.tmpl` の `Version=1.0` はデスクトップエントリ仕様のバージョンで、OSのバージョンではありません。

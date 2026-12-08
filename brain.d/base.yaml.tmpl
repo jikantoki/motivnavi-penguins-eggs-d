@@ -306,6 +306,26 @@ remaster:
       is_gui: true
 
 # ----------------------------------------------------------------------------
+# 14-2. LIVE KWALLET (Motivnavi OS)
+# ----------------------------------------------------------------------------
+  # Motivnavi OS: ライブ環境では KDE Wallet を無効にし、Chromium や Wi-Fi の接続時に
+  # ウォレットのパスワードを聞くダイアログが出ないようにする（ライブユーザーのパスワードは誰も知らないため）。
+  # [Wallet][$i] で固定するので、ユーザー側の kwalletrc（/etc/skel 由来など）があっても上書きされない。
+  # インストール時は install-cleanup でこのファイルを消し、インストール後は通常どおり KDE Wallet を使う。
+  - name: "live-disable-kwallet"
+    description: "Disable KDE Wallet in the live session only"
+    module: "template"
+    chroot: true
+    params:
+      dest: "/etc/xdg/kwalletrc"
+      permissions: 420 # 0644 octal
+      content: |
+        # Motivnavi OS: live-only (removed by install-cleanup)
+        [Wallet][$i]
+        Enabled=false
+        First Use=false
+
+# ----------------------------------------------------------------------------
 # 15. EGG ICON
 # ----------------------------------------------------------------------------
   - name: "eggs-icon"
@@ -394,6 +414,10 @@ install:
         rm -f /etc/sudoers.d/live-nopasswd
         rm -f /etc/grub.d/42_openkylin_multiboot 2>/dev/null || true
         rm -rf /etc/openkylin-installer 2>/dev/null || true
+        # Motivnavi OS: ライブ環境専用の KDE Wallet 無効化設定（live-disable-kwallet）を消す
+        if grep -q "Motivnavi OS: live-only" /etc/xdg/kwalletrc 2>/dev/null; then
+            rm -f /etc/xdg/kwalletrc
+        fi
 
   - name: "install-ssh-keys"
     description: "generate host SSH keys"
