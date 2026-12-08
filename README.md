@@ -18,6 +18,10 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 - 日本語タッチキーボード標準搭載（[Fcitx5 Osk Ja](https://github.com/jikantoki/fcitx5-osk-ja)）
 - Bluetooth での音楽再生と通話（[Mediablue](https://github.com/jikantoki/mediablue)）
 - インターネットラジオ（[Castify](https://github.com/jikantoki/castify)）
+- YouTube のキャストとスマホ画面のミラーリング（[Motivnavi Cast](https://github.com/jikantoki/motivnavi-cast)）
+- オービス警報（[レー探](https://github.com/jikantoki/linux-radar)）と、スマホの GPS の転送（[Motivnavi Link](https://github.com/jikantoki/motivnavi-link)）
+- アプリのワンクリックアップデート（[Motivnavi Updater](https://github.com/jikantoki/motivnavi-updater)）と Surface 用ドライバーの導入（[Surface Driver Installer](https://github.com/jikantoki/surface-driver-installer)）
+- はじめに開くスタートアプリ（[Motivnavi OSへようこそ](https://github.com/jikantoki/motivnavi-welcome)）
 - 起動画面（[Motivnavi Plymouth](https://github.com/jikantoki/motivnavi-plymouth)）
 - KDE Plasma 採用、大きめのUIとウィンドウ自動最大化
 
@@ -40,7 +44,7 @@ Motivnavi OS は、家で使われなくなった中古の2 in 1タブレット�
 │   │   └── penguins-eggs.svg             # インストーラーのアイコン（中身は Motivnavi ロゴ）
 │   ├── calamares/branding/
 │   │   ├── branding.desc.tmpl            # Calamares のブランディング設定
-│   │   ├── show.qml                      # インストール中のスライドショー（日本語・8枚）
+│   │   ├── show.qml                      # インストール中のスライドショー（日本語・14枚）
 │   │   ├── logo.png                      # 製品アイコン/ロゴ
 │   │   ├── welcome.png                   # ようこそ画面のバナー
 │   │   └── slide-background.png          # スライドショーの背景
