@@ -306,24 +306,201 @@ remaster:
       is_gui: true
 
 # ----------------------------------------------------------------------------
-# 14-2. LIVE KWALLET (Motivnavi OS)
+# 14-2. KWALLET (Motivnavi OS)
 # ----------------------------------------------------------------------------
-  # Motivnavi OS: ライブ環境では KDE Wallet を無効にし、Chromium や Wi-Fi の接続時に
-  # ウォレットのパスワードを聞くダイアログが出ないようにする（ライブユーザーのパスワードは誰も知らないため）。
+  # Motivnavi OS: KDE Wallet はライブ環境・インストール後とも無効にし、Chromium や
+  # Wi-Fi の接続時にウォレットのパスワードを聞くダイアログが出ないようにする。
+  # ライブユーザーのパスワードは誰も知らず、インストール直後の新規アカウントでも
+  # 初回ウィザード（パスワード設定）を出さないため、インストール時にも消さない
+  # （install-cleanup で削除しないこと。このファイルはそのままインストール先に残る）。
   # [Wallet][$i] で固定するので、ユーザー側の kwalletrc（/etc/skel 由来など）があっても上書きされない。
-  # インストール時は install-cleanup でこのファイルを消し、インストール後は通常どおり KDE Wallet を使う。
-  - name: "live-disable-kwallet"
-    description: "Disable KDE Wallet in the live session only"
+  - name: "disable-kwallet"
+    description: "Disable KDE Wallet (live and installed)"
     module: "template"
     chroot: true
     params:
       dest: "/etc/xdg/kwalletrc"
       permissions: 420 # 0644 octal
       content: |
-        # Motivnavi OS: live-only (removed by install-cleanup)
+        # Motivnavi OS: KDE Wallet disabled (live and installed)
         [Wallet][$i]
         Enabled=false
         First Use=false
+
+# ----------------------------------------------------------------------------
+# 14-3. SDDM ON-SCREEN KEYBOARD (Motivnavi OS)
+# ----------------------------------------------------------------------------
+  # Motivnavi OS: ログイン画面（SDDM）でもタッチでパスワードを入力できるよう、
+  # グリーターを Wayland（kwin_wayland）で起動し、入力メソッドに
+  # Fcitx 5 Osk JA の KWin ランチャー（--sddm）を指定する。
+  # マスター環境に手で置いた設定（/etc/sddm.conf.d/rootless.conf など）に頼ると、
+  # ランチャーのパス違い（/usr/local/bin と /usr/bin）や設定の上書きで
+  # キーボードが出なくなるため、ISO 作成時にここで必ず書き直す。
+  # このファイルはインストール先にもそのまま残る。
+  #
+  # - ファイル名を zz- で始めるのは、SDDM が /etc/sddm.conf.d を名前順に読み、
+  #   後勝ちのため（kde_settings.conf などに上書きされないようにする）。
+  # - /etc/sddm.conf は drop-in より優先されるので、競合するキーだけ取り除く。
+  # - InputMethod=（空）と QT_IM_MODULE=（空）は、Qt の仮想キーボードや
+  #   fcitx の QT_IM_MODULE がグリーターに入り、Wayland の text-input 経由で
+  #   キーボードが表示されなくなるのを防ぐため。
+  # - KWIN_IM_SHOW_ALWAYS=1 は、タッチ／タブレットモード判定に頼らず、
+  #   パスワード欄にフォーカスしたら必ずキーボードを出すため。
+  # - あわせて新規ユーザーの既定の仮想キーボード（/etc/xdg/kwinrc）も
+  #   Fcitx 5 Osk JA にする（既存の他の設定は残す）。
+  - name: "sddm-osk"
+    description: "Use Fcitx 5 Osk JA on the SDDM login screen"
+    module: "shell"
+    chroot: true
+    params:
+      command: |
+        LAUNCHER=""
+        for p in /usr/bin/fcitx5-osk-ja-kwin-launcher /usr/local/bin/fcitx5-osk-ja-kwin-launcher; do
+            if [ -x "$p" ]; then LAUNCHER="$p"; break; fi
+        done
+        if [ -z "$LAUNCHER" ]; then
+            echo "-> WARNING: fcitx5-osk-ja-kwin-launcher not found, SDDM on-screen keyboard will not work"
+            LAUNCHER=/usr/bin/fcitx5-osk-ja-kwin-launcher
+        fi
+        mkdir -p /etc/sddm.conf.d
+        cat > /etc/sddm.conf.d/zz-motivnavi-osk.conf <<EOF
+        [General]
+        DisplayServer=wayland
+        InputMethod=
+        GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QT_IM_MODULE=
+
+        [Wayland]
+        CompositorCommand=env KWIN_IM_SHOW_ALWAYS=1 kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1 --inputmethod "$LAUNCHER --sddm"
+        EOF
+        chmod 644 /etc/sddm.conf.d/zz-motivnavi-osk.conf
+        echo "-> SDDM on-screen keyboard: $LAUNCHER --sddm"
+
+        if [ -f /etc/sddm.conf ]; then
+            awk '
+                /^\[.*\]/ { section = $0 }
+                section == "[General]" && /^[[:space:]]*(DisplayServer|InputMethod|GreeterEnvironment)[[:space:]]*=/ { next }
+                section == "[Wayland]" && /^[[:space:]]*CompositorCommand[[:space:]]*=/ { next }
+                { print }
+            ' /etc/sddm.conf > /etc/sddm.conf.motivnavi-tmp && mv /etc/sddm.conf.motivnavi-tmp /etc/sddm.conf
+        fi
+
+        DESKTOP=""
+        for p in /usr/share/applications/xyz.enoki.fcitx5.osk.KwinLauncher.desktop /usr/local/share/applications/xyz.enoki.fcitx5.osk.KwinLauncher.desktop; do
+            if [ -f "$p" ]; then DESKTOP="$p"; break; fi
+        done
+        if [ -n "$DESKTOP" ]; then
+            mkdir -p /etc/xdg
+            touch /etc/xdg/kwinrc
+            awk -v desktop="$DESKTOP" '
+                /^\[Wayland\]/ {
+                    print
+                    if (!done) { print "InputMethod=" desktop; done = 1 }
+                    in_wayland = 1
+                    next
+                }
+                /^\[.*\]/ { in_wayland = 0 }
+                in_wayland && /^[[:space:]]*InputMethod(\[[^]]*\])?[[:space:]]*=/ { next }
+                { print }
+                END {
+                    if (!done) {
+                        print ""
+                        print "[Wayland]"
+                        print "InputMethod=" desktop
+                    }
+                }
+            ' /etc/xdg/kwinrc > /etc/xdg/kwinrc.motivnavi-tmp && mv /etc/xdg/kwinrc.motivnavi-tmp /etc/xdg/kwinrc
+            chmod 644 /etc/xdg/kwinrc
+            echo "-> Default virtual keyboard: $DESKTOP"
+        else
+            echo "-> WARNING: xyz.enoki.fcitx5.osk.KwinLauncher.desktop not found, skipping kwinrc default"
+        fi
+
+# ----------------------------------------------------------------------------
+# 14-4. FIRST-LOGIN DISPLAY SCALE (Motivnavi OS)
+# ----------------------------------------------------------------------------
+  # Motivnavi OS: 画面拡大率は各ユーザーの初回ログイン時だけ決める。
+  # 1920x1080 以上の画面はタッチ操作しやすい 150%、1280x720 など小さい画面は
+  # 100% のまま（何もしない）。2回目以降はユーザーが変えた拡大率を上書きしない。
+  # 判定済みかどうかは ~/.config/motivnavi/first-scale-done で覚える。
+  - name: "first-scale-script"
+    description: "Install first-login display scale script"
+    module: "template"
+    chroot: true
+    params:
+      dest: "/usr/local/bin/motivnavi-first-scale"
+      permissions: 493 # 0755 octal
+      content: |
+        #!/bin/sh
+        # Motivnavi OS: 初回ログイン時だけ画面拡大率を決める。
+        # 1920x1080 以上は 150%、それ未満（1280x720 など）は 100% のまま。
+        marker="$HOME/.config/motivnavi/first-scale-done"
+        [ -e "$marker" ] && exit 0
+        command -v kscreen-doctor >/dev/null 2>&1 || exit 0
+        mkdir -p "$(dirname "$marker")"
+        log="$HOME/.config/motivnavi/first-scale.log"
+
+        # ログイン直後は kscreen がまだ応答しないことがあるので少し待つ
+        outputs=""
+        i=0
+        while [ $i -lt 15 ]; do
+            outputs=$(kscreen-doctor -o 2>/dev/null | sed -r 's/\x1B\[[0-9;]*[mk]//g' | awk '
+                /^Output:/ { name = $3 }
+                /Modes:/ {
+                    for (j = 1; j <= NF; j++) {
+                        if ($j ~ /\*/) {
+                            mode = $j
+                            sub(/^[0-9]+:/, "", mode)
+                            sub(/@.*/, "", mode)
+                            split(mode, wh, "x")
+                            if (name != "" && wh[1] != "" && wh[2] != "")
+                                print name, wh[1], wh[2]
+                        }
+                    }
+                }')
+            [ -n "$outputs" ] && break
+            i=$((i + 1))
+            sleep 1
+        done
+        # 画面情報を取れなかったら印を付けず、次のログインで再試行する
+        [ -n "$outputs" ] || exit 0
+
+        echo "$outputs" | while read -r name width height; do
+            if [ "$width" -ge 1920 ] && [ "$height" -ge 1080 ]; then
+                echo "$(date '+%F %T') $name ${width}x${height} -> scale 1.5" >> "$log"
+                kscreen-doctor "output.$name.scale.1.5" >> "$log" 2>&1
+            else
+                echo "$(date '+%F %T') $name ${width}x${height} -> keep 100%" >> "$log"
+            fi
+        done
+        touch "$marker"
+
+  - name: "first-scale-autostart"
+    description: "Run first-login display scale script at login"
+    module: "template"
+    chroot: true
+    params:
+      dest: "/etc/xdg/autostart/motivnavi-first-scale.desktop"
+      permissions: 420 # 0644 octal
+      content: |
+        [Desktop Entry]
+        Type=Application
+        Name=Motivnavi First Display Scale
+        Comment=Set display scale to 150% on first login (1920x1080 or larger)
+        Exec=/usr/local/bin/motivnavi-first-scale
+        OnlyShowIn=KDE;
+        NoDisplay=true
+        X-KDE-autostart-phase=2
+
+  # 旧方式（毎ログイン全出力を150%にし、Virtual-1を1920x1080に固定する
+  # motivnavi-set-display.sh）がマスター環境に残っていると初回のみ判定と
+  # 競合するので、ISO化の時点で取り除く。
+  - name: "remove-old-set-display"
+    description: "Remove old every-login display scale script"
+    module: "shell"
+    chroot: true
+    params:
+      commands:
+        - "rm -f /etc/xdg/autostart/motivnavi-set-display.desktop /usr/local/bin/motivnavi-set-display.sh"
 
 # ----------------------------------------------------------------------------
 # 15. EGG ICON
@@ -414,10 +591,9 @@ install:
         rm -f /etc/sudoers.d/live-nopasswd
         rm -f /etc/grub.d/42_openkylin_multiboot 2>/dev/null || true
         rm -rf /etc/openkylin-installer 2>/dev/null || true
-        # Motivnavi OS: ライブ環境専用の KDE Wallet 無効化設定（live-disable-kwallet）を消す
-        if grep -q "Motivnavi OS: live-only" /etc/xdg/kwalletrc 2>/dev/null; then
-            rm -f /etc/xdg/kwalletrc
-        fi
+        # Motivnavi OS: KDE Wallet 無効化（/etc/xdg/kwalletrc）とログイン画面の
+        # スクリーンキーボード設定（/etc/sddm.conf.d/zz-motivnavi-osk.conf）は
+        # インストール後もそのまま使うので、ここでは消さない。
 
   - name: "install-ssh-keys"
     description: "generate host SSH keys"
