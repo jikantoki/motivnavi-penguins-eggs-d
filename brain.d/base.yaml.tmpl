@@ -422,6 +422,10 @@ remaster:
   # 1920x1080 以上の画面はタッチ操作しやすい 150%、1280x720 など小さい画面は
   # 100% のまま（何もしない）。2回目以降はユーザーが変えた拡大率を上書きしない。
   # 判定済みかどうかは ~/.config/motivnavi/first-scale-done で覚える。
+  # 注意: template モジュールの content は [[ ]] をテンプレート記号として
+  # 解釈するので、content 内に [[ や ]] を書いてはいけない（2026-12-17、
+  # ANSI 除去の sed 's/\x1B\[[0-9;]*[mk]//g' で ISO 作成が失敗した）。
+  # [ は \x5B と書いて回避する。
   - name: "first-scale-script"
     description: "Install first-login display scale script"
     module: "template"
@@ -443,7 +447,7 @@ remaster:
         outputs=""
         i=0
         while [ $i -lt 15 ]; do
-            outputs=$(kscreen-doctor -o 2>/dev/null | sed -r 's/\x1B\[[0-9;]*[mk]//g' | awk '
+            outputs=$(kscreen-doctor -o 2>/dev/null | sed -r 's/\x1B\x5B[0-9;]*[mk]//g' | awk '
                 /^Output:/ { name = $3 }
                 /Modes:/ {
                     for (j = 1; j <= NF; j++) {
